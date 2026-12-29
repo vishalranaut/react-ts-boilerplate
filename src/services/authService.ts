@@ -63,14 +63,17 @@ export const authService = {
 
   getCurrentUser: async (): Promise<User> => {
     const token = localStorage.getItem("authToken");
-    console.log("token", token);
     if (!token) throw new Error("Not logged in");
 
-    const userId = token.split("-").pop();
-    if (!userId) throw new Error("Invalid token");
+    const prefix = "mock-token-";
+    if (!token.startsWith(prefix) || token.length === prefix.length) {
+      localStorage.removeItem("authToken");
+      throw new Error("Invalid token");
+    }
+    const userId = token.slice(prefix.length);
 
     try {
-      return await apiService.get<User>(`/users/${userId}`);
+      return await apiService.get<User>(`/users/${encodeURIComponent(userId)}`);
     } catch {
       localStorage.removeItem("authToken");
       throw new Error("Session expired. Please log in again.");
